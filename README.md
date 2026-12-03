@@ -28,8 +28,6 @@ I like fast developer tooling, strongly typed codebases, mechanical keyboards, a
 | [**`duelyst`**](https://github.com/valpinkman/duelyst) | OpenDuelyst, modernized (pnpm workspace, Vite, Vitest) | `TypeScript` `Vite` |
 | [**`device-sdk-ts`**](https://github.com/LedgerHQ/device-sdk-ts) | Library for communicating with Ledger hardware devices | `TypeScript` |
 | [**`ledger-live`**](https://github.com/LedgerHQ/ledger-live) | Monorepo for Ledger Wallet apps and packages | `TypeScript` |
-| [**`kb-crawler`**](https://github.com/valpinkman/kb-crawler) | Mechanical keyboard group-buy crawler & Discord notifier | `TypeScript` |
-| [**`dotfiles2023`**](https://github.com/valpinkman/dotfiles2023) | Personal machine setup & dotfiles | `Python` `Shell` |
 
 ### Toolbox
 
