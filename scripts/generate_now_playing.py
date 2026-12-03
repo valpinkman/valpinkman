@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate dark and light Now Playing SVGs from Last.fm recent tracks."""
+"""Generate dark and light Now Playing SVGs from ListenBrainz."""
 
 import argparse
 import base64
@@ -7,12 +7,10 @@ import html
 import json
 import os
 import sys
-import time
 import urllib.parse
 import urllib.request
 
-LASTFM_PLACEHOLDER_HASH = "2a96cbd8b46e442fc41c2b86b821562f"
-USER_AGENT = "valpinkman-profile-now-playing/1.0"
+USER_AGENT = "valpinkman-profile-now-playing/1.0 (https://github.com/valpinkman/valpinkman)"
 
 
 def fetch_json(url: str, timeout: int = 15) -> dict:
@@ -22,7 +20,7 @@ def fetch_json(url: str, timeout: int = 15) -> dict:
 
 
 def fetch_image_data_uri(url: str, timeout: int = 15) -> str | None:
-    if not url or LASTFM_PLACEHOLDER_HASH in url:
+    if not url:
         return None
     try:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -53,67 +51,46 @@ def fetch_itunes_artwork(artist: str, title: str) -> str | None:
     return None
 
 
-def fetch_recent_track(username: str, api_key: str) -> dict:
-    params = urllib.parse.urlencode(
-        {
-            "method": "user.getrecenttracks",
-            "user": username,
-            "api_key": api_key,
-            "format": "json",
-            "limit": "1",
-        }
-    )
-    data = fetch_json(f"https://ws.audioscrobbler.com/2.0/?{params}")
-    tracks = data.get("recenttracks", {}).get("track", [])
-    if isinstance(tracks, dict):
-        tracks = [tracks]
-    if not tracks:
-        raise RuntimeError(f"No recent tracks found for Last.fm user '{username}'")
+def fetch_listenbrainz_track(username: str) -> dict:
+    encoded_user = urllib.parse.quote(username)
+    now_playing = False
+    listen = None
 
-    track = tracks[0]
-    title = track.get("name") or "Unknown Track"
-    artist = (track.get("artist") or {}).get("#text") or "Unknown Artist"
-    album = (track.get("album") or {}).get("#text") or ""
-    now_playing = (track.get("@attr") or {}).get("nowplaying") == "true"
+    try:
+        np_data = fetch_json(f"https://api.listenbrainz.org/1/user/{encoded_user}/playing-now")
+        np_listens = (np_data.get("payload") or {}).get("listens") or []
+        if np_listens:
+            listen = np_listens[0]
+            now_playing = True
+    except Exception:
+        pass
 
-    played_ts = None
-    if not now_playing:
-        uts = (track.get("date") or {}).get("uts")
-        if uts and str(uts).isdigit():
-            played_ts = int(uts)
+    if listen is None:
+        recent_data = fetch_json(f"https://api.listenbrainz.org/1/user/{encoded_user}/listens?count=1")
+        listens = (recent_data.get("payload") or {}).get("listens") or []
+        if not listens:
+            raise RuntimeError(f"No listens found for ListenBrainz user '{username}'")
+        listen = listens[0]
 
-    images = track.get("image") or []
-    art_url = ""
-    for size in ("extralarge", "large", "medium"):
-        match = next((img.get("#text") for img in images if img.get("size") == size and img.get("#text")), None)
-        if match:
-            art_url = match
-            break
+    meta = listen.get("track_metadata") or {}
+    title = meta.get("track_name") or "Unknown Track"
+    artist = meta.get("artist_name") or "Unknown Artist"
+    album = meta.get("release_name") or ""
 
-    art_data_uri = fetch_image_data_uri(art_url) or fetch_itunes_artwork(artist, title)
+    mbid_mapping = meta.get("mbid_mapping") or {}
+    caa_release_mbid = mbid_mapping.get("caa_release_mbid") or mbid_mapping.get("release_mbid")
+    caa_url = f"https://coverartarchive.org/release/{caa_release_mbid}/front-250" if caa_release_mbid else ""
+
+    art_data_uri = fetch_itunes_artwork(artist, title) or fetch_image_data_uri(caa_url)
 
     return {
         "title": title,
         "artist": artist,
         "album": album,
         "now_playing": now_playing,
-        "played_ts": played_ts,
         "art_data_uri": art_data_uri,
         "username": username,
     }
-
-
-def relative_time(played_ts: int | None) -> str:
-    if not played_ts:
-        return "RECENTLY PLAYED"
-    delta = max(0, int(time.time()) - played_ts)
-    if delta < 90:
-        return "LAST PLAYED · JUST NOW"
-    if delta < 3600:
-        return f"LAST PLAYED · {delta // 60}M AGO"
-    if delta < 86400:
-        return f"LAST PLAYED · {delta // 3600}H AGO"
-    return f"LAST PLAYED · {delta // 86400}D AGO"
 
 
 def truncate(text: str, max_len: int) -> str:
@@ -154,7 +131,7 @@ def render_svg(track: dict, theme: str) -> str:
         art_bg = "#f3f4f6"
         art_ring = "#d0d7de"
 
-    status_label = "NOW PLAYING · APPLE MUSIC" if now_playing else f"{relative_time(track['played_ts'])} · APPLE MUSIC"
+    status_label = "NOW PLAYING · APPLE MUSIC" if now_playing else "RECENTLY PLAYED · APPLE MUSIC"
     title = html.escape(truncate(track["title"], 40))
     artist = html.escape(truncate(track["artist"], 30))
     album = html.escape(truncate(track["album"], 28)) if track["album"] else ""
@@ -176,8 +153,7 @@ def render_svg(track: dict, theme: str) -> str:
     <circle cx="60" cy="60" r="15" fill="none" stroke="#FF8205" stroke-width="1.5" opacity="0.65"/>
     <circle cx="60" cy="60" r="5" fill="#FF8205"/>"""
 
-    if now_playing:
-        eq_css = """
+    eq_css = """
       .dot { animation: dotPulse 1.6s ease-in-out infinite; }
       @keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
       .eq { transform-box: fill-box; transform-origin: bottom center; }
@@ -189,6 +165,8 @@ def render_svg(track: dict, theme: str) -> str:
       @keyframes eqA { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
       @keyframes eqB { 0%, 100% { transform: scaleY(0.85); } 50% { transform: scaleY(0.25); } }
       @keyframes eqC { 0%, 100% { transform: scaleY(0.45); } 45% { transform: scaleY(1); } 75% { transform: scaleY(0.3); } }"""
+
+    if now_playing:
         bars = [
             ("eq eq1", 0, 12, 44, "#FFD800"),
             ("eq eq2", 14, 0, 56, "#FFAF00"),
@@ -197,20 +175,20 @@ def render_svg(track: dict, theme: str) -> str:
             ("eq eq5", 56, 22, 34, "#E10500"),
         ]
     else:
-        eq_css = ""
         bars = [
-            ("", 0, 34, 22, "#FFD800"),
-            ("", 14, 24, 32, "#FFAF00"),
-            ("", 28, 30, 26, "#FF8205"),
-            ("", 42, 38, 18, "#FA500F"),
-            ("", 56, 42, 14, "#E10500"),
+            ("eq eq1", 0, 26, 30, "#FFD800"),
+            ("eq eq2", 14, 18, 38, "#FFAF00"),
+            ("eq eq3", 28, 22, 34, "#FF8205"),
+            ("eq eq4", 42, 30, 26, "#FA500F"),
+            ("eq eq5", 56, 34, 22, "#E10500"),
         ]
 
     eq_rects = "\n      ".join(
-        f'<rect class="{cls}" x="{x}" y="{y}" width="8" height="{h}" rx="2" fill="{color}" opacity="{1 if now_playing else 0.75}"/>'
+        f'<rect class="{cls}" x="{x}" y="{y}" width="8" height="{h}" rx="2" fill="{color}" opacity="{1 if now_playing else 0.8}"/>'
         for cls, x, y, h, color in bars
     )
 
+    dot_class = ' class="dot"' if now_playing else ""
     aria_label = html.escape(f"{track['title']} by {track['artist']}")
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 120" width="840" height="120" role="img" aria-label="{aria_label}">
@@ -254,7 +232,7 @@ def render_svg(track: dict, theme: str) -> str:
     {artwork_svg}
     <rect x="20.5" y="20.5" width="79" height="79" rx="10" fill="none" stroke="{art_ring}" stroke-width="1"/>
 
-    <circle class="dot" cx="124" cy="34" r="4" fill="{dot_color}"/>
+    <circle{dot_class} cx="124" cy="34" r="4" fill="{dot_color}"/>
     <text x="136" y="38" class="mono" font-size="11" font-weight="600" letter-spacing="0.8" fill="{status_color}">{html.escape(status_label)}</text>
 
     <text x="120" y="68" class="sans" font-size="22" font-weight="700" fill="{title_color}" letter-spacing="-0.3">{title}</text>
@@ -271,9 +249,9 @@ def render_svg(track: dict, theme: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate Now Playing SVGs from Last.fm.")
+    parser = argparse.ArgumentParser(description="Generate Now Playing SVGs from ListenBrainz.")
     parser.add_argument("--out", default="dist", help="Output directory")
-    parser.add_argument("--demo", action="store_true", help="Generate sample SVGs without calling Last.fm")
+    parser.add_argument("--demo", action="store_true", help="Generate sample SVGs without calling ListenBrainz")
     args = parser.parse_args()
 
     if args.demo:
@@ -282,17 +260,15 @@ def main() -> int:
             "artist": "Chase & Status, Bou",
             "album": "2 RUFF, Vol. 1",
             "now_playing": True,
-            "played_ts": None,
             "art_data_uri": fetch_itunes_artwork("Chase & Status", "Baddadan"),
             "username": "valpinkman",
         }
     else:
-        username = os.environ.get("LASTFM_USERNAME", "").strip()
-        api_key = os.environ.get("LASTFM_API_KEY", "").strip()
-        if not username or not api_key:
-            print("LASTFM_USERNAME or LASTFM_API_KEY not set; skipping generation.", file=sys.stderr)
+        username = os.environ.get("LISTENBRAINZ_USERNAME", "").strip()
+        if not username:
+            print("LISTENBRAINZ_USERNAME not set; skipping generation.", file=sys.stderr)
             return 0
-        track = fetch_recent_track(username, api_key)
+        track = fetch_listenbrainz_track(username)
 
     os.makedirs(args.out, exist_ok=True)
     for theme in ("dark", "light"):

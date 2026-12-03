@@ -18,8 +18,7 @@ jobs:
 
       - name: Generate Now Playing SVGs
         env:
-          LASTFM_USERNAME: ${{ secrets.LASTFM_USERNAME }}
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LISTENBRAINZ_USERNAME: ${{ vars.LISTENBRAINZ_USERNAME }}
         run: python3 scripts/generate_now_playing.py --out dist
 
       - name: Publish SVGs to now-playing branch
