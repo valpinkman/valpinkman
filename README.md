@@ -43,3 +43,19 @@ I like fast developer tooling, strongly typed codebases, mechanical keyboards, a
   <img src="https://img.shields.io/badge/ReScript-18181b?style=flat-square&logo=rescript&logoColor=E6484F" alt="ReScript" />
   <img src="https://img.shields.io/badge/Jujutsu_(jj)-18181b?style=flat-square&logo=git&logoColor=FF8205" alt="Jujutsu" />
 </p>
+
+### Activity
+
+<div align="center">
+
+[![@valpinkman's GitHub Wrapped 2026](https://git-wrapped.com/api/github/wrapped-card?username=valpinkman&theme=0)](https://git-wrapped.com/2026/valpinkman)
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/output/github-contribution-grid-snake-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/output/github-contribution-grid-snake.svg" />
+  <img alt="GitHub contribution grid snake" src="https://raw.githubusercontent.com/valpinkman/valpinkman/output/github-contribution-grid-snake-dark.svg" />
+</picture>
+
+</div>
