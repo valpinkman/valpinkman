@@ -16,7 +16,13 @@ Software Engineer at [**Mistral AI**](https://github.com/mistralai), previously 
 
 ### Currently Building
 
+<a href="https://bitrounds.app">
+  <img align="left" src="./assets/bitrounds-logo.svg" alt="Bitrounds" width="56" height="56" />
+</a>
+
 [**Bitrounds**](https://bitrounds.app) — an interval workout timer for iPhone, Apple Watch, and Android (Tabata, boxing rounds, HIIT, EMOM, AMRAP, and custom timers) with big pixel-art or gym-board digits, locked-screen chiptune & voice cues, on-device hands-free voice commands, and live room sync to train together.
+
+<br clear="left" />
 
 ### Selected Work
 

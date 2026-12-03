@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="56" height="56" shape-rendering="crispEdges" role="img" aria-label="Bitrounds logo">
+  <rect width="32" height="32" rx="7" fill="#EFEEE9"/>
+  <rect x="5" y="5" width="6" height="6" fill="#F2C12E"/>
+  <rect x="13" y="5" width="6" height="6" fill="#C8372D"/>
+  <rect x="21" y="5" width="6" height="6" fill="#1F7F55"/>
+  <rect x="5" y="13" width="6" height="6" fill="#C8372D"/>
+  <rect x="13" y="13" width="6" height="6" fill="#1F7F55"/>
+  <rect x="21" y="13" width="6" height="6" fill="#C8372D"/>
+  <rect x="5" y="21" width="6" height="6" fill="#1F7F55"/>
+  <rect x="13" y="21" width="6" height="6" fill="#C8372D"/>
+  <path d="M21 21h6v6h-6zM22 22v4h4v-4z" fill="#1B1A19" fill-rule="evenodd"/>
+</svg>
