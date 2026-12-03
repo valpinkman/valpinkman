@@ -1,0 +1,40 @@
+name: Update Now Playing
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Now Playing SVGs
+        env:
+          LASTFM_USERNAME: ${{ secrets.LASTFM_USERNAME }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+        run: python3 scripts/generate_now_playing.py --out dist
+
+      - name: Publish SVGs to now-playing branch
+        run: |
+          if [ ! -f dist/now-playing-dark.svg ]; then
+            echo "No SVGs generated; skipping publish."
+            exit 0
+          fi
+          cd dist
+          git init -b now-playing
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add now-playing-dark.svg now-playing-light.svg
+          git commit -m "Update now playing SVGs"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin now-playing
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
