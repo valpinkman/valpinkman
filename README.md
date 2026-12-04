@@ -4,12 +4,6 @@
   <img alt="Valentin D. Pinkman - Software Engineer at Mistral AI" src="./assets/banner-dark.svg" width="100%" />
 </picture>
 
-<p>
-  <a href="https://dr0p.me"><img src="https://img.shields.io/badge/web-dr0p.me-18181b?style=flat-square&labelColor=FF8205" alt="Website" /></a>
-  <a href="https://github.com/mistralai"><img src="https://img.shields.io/badge/work-@mistralai-18181b?style=flat-square&labelColor=FA500F" alt="Mistral AI" /></a>
-  <img src="https://img.shields.io/badge/based_in-the_Cosmos-18181b?style=flat-square&labelColor=30363d" alt="the Cosmos" />
-</p>
-
 ### Currently Building
 
 <a href="https://bitrounds.app">
@@ -17,8 +11,6 @@
 </a>
 
 [**Bitrounds**](https://bitrounds.app) — an interval workout timer for iPhone, Apple Watch, and Android (Tabata, boxing rounds, HIIT, EMOM, AMRAP, and custom timers) with big pixel-art or gym-board digits, locked-screen chiptune & voice cues, on-device hands-free voice commands, and live room sync to train together.
-
-<br clear="left" />
 
 ### Toolbox
 
@@ -43,14 +35,14 @@
 
 ### Activity
 
+<a href="https://git-wrapped.com/2026/valpinkman">
+  <img src="https://git-wrapped.com/api/github/wrapped-card?username=valpinkman&theme=0" alt="@valpinkman's GitHub Wrapped 2026" width="100%" />
+</a>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/output/github-contribution-grid-snake-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/output/github-contribution-grid-snake.svg" />
   <img alt="GitHub contribution grid snake" src="https://raw.githubusercontent.com/valpinkman/valpinkman/output/github-contribution-grid-snake-dark.svg" width="100%" />
 </picture>
 
-<br />
 
-<a href="https://git-wrapped.com/2026/valpinkman">
-  <img src="https://git-wrapped.com/api/github/wrapped-card?username=valpinkman&theme=0" alt="@valpinkman's GitHub Wrapped 2026" width="100%" />
-</a>
