@@ -12,6 +12,12 @@
 
 [**Bitrounds**](https://bitrounds.app) — an interval workout timer for iPhone, Apple Watch, and Android (Tabata, boxing rounds, HIIT, EMOM, AMRAP, and custom timers) with big pixel-art or gym-board digits, locked-screen chiptune & voice cues, on-device hands-free voice commands, and live room sync to train together.
 
+<br clear="left" />
+
+<a href="https://bitrounds.app">
+  <img src="./assets/bitrounds-preview.svg" alt="Bitrounds animated interval timer preview" width="100%" />
+</a>
+
 ### Toolbox
 
 <p>
@@ -44,5 +50,13 @@
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/output/github-contribution-grid-snake.svg" />
   <img alt="GitHub contribution grid snake" src="https://raw.githubusercontent.com/valpinkman/valpinkman/output/github-contribution-grid-snake-dark.svg" width="100%" />
 </picture>
+
+<br />
+
+<details>
+  <summary><sub>✦ Rest at the bench</sub></summary>
+  <br />
+  <img src="./assets/hallownest-bench.svg" alt="Hollow Knight resting on a bench in Hallownest" width="100%" />
+</details>
 
 

@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 210" width="840" height="210" role="img" aria-label="Hollow Knight resting on a bench in Hallownest">
+  <defs>
+    <linearGradient id="cavernBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="55%" stop-color="#0d1526"/>
+      <stop offset="100%" stop-color="#131e33"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx="29%" cy="44%" r="36%">
+      <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.34"/>
+      <stop offset="40%" stop-color="#ffd27d" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#0d1526" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="soulGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#b8dcff" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#b8dcff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="sceneClip">
+      <rect x="0.5" y="0.5" width="839" height="209" rx="14"/>
+    </clipPath>
+    <style>
+      .serif { font-family: Georgia, "Times New Roman", serif; }
+      .mono  { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+      .lamp-aura { animation: lampBreath 4.2s ease-in-out infinite; }
+      @keyframes lampBreath {
+        0%, 100% { opacity: 0.85; }
+        50%      { opacity: 1; }
+      }
+
+      .mote1 { animation: floatA 6.5s ease-in-out infinite; }
+      .mote2 { animation: floatB 8.0s ease-in-out infinite; }
+      .mote3 { animation: floatA 7.2s ease-in-out 1.4s infinite; }
+      .mote4 { animation: floatB 9.0s ease-in-out 2.2s infinite; }
+      .mote5 { animation: floatA 5.8s ease-in-out 0.8s infinite; }
+      @keyframes floatA {
+        0%, 100% { transform: translate(0px, 0px); opacity: 0.25; }
+        50%      { transform: translate(6px, -16px); opacity: 0.9; }
+      }
+      @keyframes floatB {
+        0%, 100% { transform: translate(0px, 0px); opacity: 0.2; }
+        50%      { transform: translate(-7px, -20px); opacity: 0.85; }
+      }
+
+      .knight-breath { animation: breathe 3.8s ease-in-out infinite; transform-origin: 185px 150px; }
+      @keyframes breathe {
+        0%, 100% { transform: translateY(0px); }
+        50%      { transform: translateY(-1.6px); }
+      }
+
+      .save-dot { animation: savePulse 3s ease-in-out infinite; }
+      @keyframes savePulse {
+        0%, 100% { opacity: 0.45; }
+        50%      { opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#sceneClip)">
+    <rect width="840" height="210" fill="url(#cavernBg)"/>
+
+    <!-- Distant Hallownest arches & spires -->
+    <g fill="#0a101d" opacity="0.85">
+      <path d="M0 176 L0 95 Q38 110 68 85 L92 176 Z"/>
+      <path d="M350 176 L372 70 Q395 105 420 82 L448 176 Z"/>
+      <path d="M680 176 L708 62 Q742 108 775 74 L840 112 L840 176 Z"/>
+    </g>
+    <g fill="none" stroke="#1d2c47" stroke-width="1.2" opacity="0.5">
+      <path d="M40 176 Q40 42 155 42 Q270 42 270 176"/>
+      <path d="M58 176 Q58 58 155 58 Q252 58 252 176"/>
+    </g>
+
+    <!-- Warm streetlamp aura -->
+    <rect class="lamp-aura" width="840" height="210" fill="url(#lampGlow)"/>
+
+    <!-- Ground stone floor -->
+    <rect x="0" y="174" width="840" height="36" fill="#090e19"/>
+    <line x1="0" y1="174" x2="840" y2="174" stroke="#253654" stroke-width="1.5"/>
+    <g stroke="#18243b" stroke-width="1" opacity="0.7">
+      <line x1="90" y1="174" x2="78" y2="210"/>
+      <line x1="210" y1="174" x2="218" y2="210"/>
+      <line x1="340" y1="174" x2="332" y2="210"/>
+      <line x1="490" y1="174" x2="498" y2="210"/>
+      <line x1="650" y1="174" x2="642" y2="210"/>
+    </g>
+
+    <!-- Hallownest Streetlamp (right of bench) -->
+    <g transform="translate(248, 52)">
+      <!-- Post -->
+      <rect x="8" y="28" width="4" height="94" fill="#1e2b42"/>
+      <path d="M2 122 L18 122 L15 114 L5 114 Z" fill="#273754"/>
+      <!-- Curved arm -->
+      <path d="M10 34 C10 12 -6 10 -12 20" fill="none" stroke="#2a3b59" stroke-width="3" stroke-linecap="round"/>
+      <!-- Lantern housing -->
+      <path d="M-19 20 L-5 20 L-8 38 L-16 38 Z" fill="#162033" stroke="#3a4f75" stroke-width="1.2"/>
+      <ellipse class="lamp-aura" cx="-12" cy="29" rx="5.5" ry="7" fill="#ffe7a3"/>
+      <circle cx="-12" cy="29" r="2.8" fill="#ffffff"/>
+      <path d="M-21 20 Q-12 13 -3 20 Z" fill="#2a3b59"/>
+    </g>
+
+    <!-- Ornate Hallownest Bench -->
+    <g transform="translate(116, 126)">
+      <!-- Backrest filigree -->
+      <path d="M8 22 Q24 2 44 16 Q60 0 76 16 Q96 2 112 22" fill="none" stroke="#3b4d6e" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M14 26 Q34 10 60 22 Q86 10 106 26" fill="none" stroke="#283752" stroke-width="1.8"/>
+      <!-- Seat plank -->
+      <rect x="4" y="26" width="112" height="6" rx="2.5" fill="#2b3a55" stroke="#485d82" stroke-width="1"/>
+      <!-- Armrests -->
+      <path d="M6 26 C0 22 0 14 8 14" fill="none" stroke="#485d82" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M114 26 C120 22 120 14 112 14" fill="none" stroke="#485d82" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Bench legs -->
+      <path d="M16 32 L12 48 M26 32 L28 48 M94 32 L92 48 M104 32 L108 48" stroke="#334563" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- The Knight sitting peacefully on the bench -->
+    <g class="knight-breath">
+      <!-- Cloak & body -->
+      <path d="M160 154 C156 140 162 128 176 128 C190 128 196 140 192 154 L188 162 L182 156 L176 162 L170 156 L164 162 Z" fill="#465573" stroke="#182133" stroke-width="1.5"/>
+      <path d="M166 136 Q176 143 186 136" fill="none" stroke="#29354d" stroke-width="1.6"/>
+      <!-- Little dark legs dangling -->
+      <path d="M170 158 L169 166 M182 158 L183 166" stroke="#0c1018" stroke-width="3" stroke-linecap="round"/>
+      <!-- Iconic curved white horned mask -->
+      <path d="M160 123 C156 113 156 98 163 91 C164 97 166 102 170 103 C173 102 179 102 182 103 C186 102 188 97 189 91 C196 98 196 113 192 123 C189 131 183 134 176 134 C169 134 163 131 160 123 Z" fill="#eef3fb" stroke="#162033" stroke-width="1.6"/>
+      <!-- Void eyes -->
+      <ellipse cx="169" cy="121" rx="3.4" ry="4.6" fill="#0b0f18"/>
+      <ellipse cx="183" cy="121" rx="3.4" ry="4.6" fill="#0b0f18"/>
+    </g>
+
+    <!-- Drifting Lumafly / Soul motes -->
+    <g>
+      <circle class="mote1" cx="92" cy="112" r="2.2" fill="#ffe7a3"/>
+      <circle class="mote2" cx="222" cy="84" r="2.6" fill="#d4ebff"/>
+      <circle class="mote3" cx="272" cy="136" r="2.0" fill="#ffe7a3"/>
+      <circle class="mote4" cx="144" cy="76" r="1.8" fill="#d4ebff"/>
+      <circle class="mote5" cx="312" cy="108" r="2.3" fill="#ffe7a3"/>
+    </g>
+
+    <!-- Right-side Hallownest inscription & HUD -->
+    <g transform="translate(352, 32)">
+      <!-- Soul vessel orb -->
+      <circle cx="14" cy="14" r="13" fill="url(#soulGlow)"/>
+      <circle cx="14" cy="14" r="11" fill="#0d1526" stroke="#8ab4f8" stroke-width="1.4" opacity="0.9"/>
+      <path d="M5 17 Q14 13 23 17 A10 10 0 0 1 5 17 Z" fill="#e6f2ff" opacity="0.9"/>
+      <circle class="save-dot" cx="14" cy="11" r="2" fill="#ffffff"/>
+
+      <text x="38" y="13" class="mono" font-size="11" font-weight="600" letter-spacing="1.6" fill="#8ab4f8">HALLOWNEST · BENCH</text>
+      <text x="38" y="28" class="mono" font-size="11" fill="#6e82a3">PROGRESS SAVED · RESTING</text>
+
+      <!-- Subtle ornate rule -->
+      <line x1="0" y1="44" x2="438" y2="44" stroke="#253654" stroke-width="1"/>
+      <polygon points="219,40 223,44 219,48 215,44" fill="#8ab4f8" opacity="0.8"/>
+
+      <!-- Quote -->
+      <text x="0" y="76" class="serif" font-size="18" font-style="italic" fill="#e6edf7">"No cost too great. No mind to think.</text>
+      <text x="0" y="100" class="serif" font-size="18" font-style="italic" fill="#c9d6ea">No will to break. No voice to cry suffering."</text>
+
+      <text x="0" y="132" class="mono" font-size="11.5" fill="#6e82a3">✦  higher beings, these words are for you alone.</text>
+    </g>
+  </g>
+
+  <rect x="0.5" y="0.5" width="839" height="209" rx="14" fill="none" stroke="#253654" stroke-width="1"/>
+</svg>

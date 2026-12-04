@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 124" width="840" height="124" role="img" aria-label="Bitrounds animated interval timer preview">
+  <defs>
+    <clipPath id="cardClip">
+      <rect x="0.5" y="0.5" width="839" height="123" rx="14"/>
+    </clipPath>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+
+      /* 12s full cycle: 0-25% READY (3s), 25-66.67% WORK (5s), 66.67-100% REST (4s) */
+      .phase-ready { animation: showReady 12s steps(1, end) infinite; }
+      .phase-work  { animation: showWork  12s steps(1, end) infinite; }
+      .phase-rest  { animation: showRest  12s steps(1, end) infinite; }
+
+      @keyframes showReady {
+        0%, 24.99%   { opacity: 1; }
+        25%, 100%    { opacity: 0; }
+      }
+      @keyframes showWork {
+        0%, 24.99%   { opacity: 0; }
+        25%, 66.66%  { opacity: 1; }
+        66.67%, 100% { opacity: 0; }
+      }
+      @keyframes showRest {
+        0%, 66.66%   { opacity: 0; }
+        66.67%, 100% { opacity: 1; }
+      }
+
+      /* 1-second tick slots across the 12s cycle */
+      .t0  { animation: slot0  12s steps(1, end) infinite; }
+      .t1  { animation: slot1  12s steps(1, end) infinite; }
+      .t2  { animation: slot2  12s steps(1, end) infinite; }
+      .t3  { animation: slot3  12s steps(1, end) infinite; }
+      .t4  { animation: slot4  12s steps(1, end) infinite; }
+      .t5  { animation: slot5  12s steps(1, end) infinite; }
+      .t6  { animation: slot6  12s steps(1, end) infinite; }
+      .t7  { animation: slot7  12s steps(1, end) infinite; }
+      .t8  { animation: slot8  12s steps(1, end) infinite; }
+      .t9  { animation: slot9  12s steps(1, end) infinite; }
+      .t10 { animation: slot10 12s steps(1, end) infinite; }
+      .t11 { animation: slot11 12s steps(1, end) infinite; }
+
+      @keyframes slot0  { 0%, 8.32%    { opacity: 1; } 8.33%, 100%  { opacity: 0; } }
+      @keyframes slot1  { 0%, 8.32%    { opacity: 0; } 8.33%, 16.65% { opacity: 1; } 16.66%, 100% { opacity: 0; } }
+      @keyframes slot2  { 0%, 16.65%   { opacity: 0; } 16.66%, 24.99% { opacity: 1; } 25%, 100% { opacity: 0; } }
+      @keyframes slot3  { 0%, 24.99%   { opacity: 0; } 25%, 33.32% { opacity: 1; } 33.33%, 100% { opacity: 0; } }
+      @keyframes slot4  { 0%, 33.32%   { opacity: 0; } 33.33%, 41.65% { opacity: 1; } 41.66%, 100% { opacity: 0; } }
+      @keyframes slot5  { 0%, 41.65%   { opacity: 0; } 41.66%, 49.99% { opacity: 1; } 50%, 100% { opacity: 0; } }
+      @keyframes slot6  { 0%, 49.99%   { opacity: 0; } 50%, 58.32% { opacity: 1; } 58.33%, 100% { opacity: 0; } }
+      @keyframes slot7  { 0%, 58.32%   { opacity: 0; } 58.33%, 66.66% { opacity: 1; } 66.67%, 100% { opacity: 0; } }
+      @keyframes slot8  { 0%, 66.66%   { opacity: 0; } 66.67%, 74.99% { opacity: 1; } 75%, 100% { opacity: 0; } }
+      @keyframes slot9  { 0%, 74.99%   { opacity: 0; } 75%, 83.32% { opacity: 1; } 83.33%, 100% { opacity: 0; } }
+      @keyframes slot10 { 0%, 83.32%   { opacity: 0; } 83.33%, 91.65% { opacity: 1; } 91.66%, 100% { opacity: 0; } }
+      @keyframes slot11 { 0%, 91.65%   { opacity: 0; } 91.66%, 100% { opacity: 1; } }
+
+      .progress-fill {
+        transform-box: fill-box;
+        transform-origin: left center;
+        animation: sweep 12s linear infinite;
+      }
+      @keyframes sweep {
+        0%   { transform: scaleX(0.04); }
+        100% { transform: scaleX(1); }
+      }
+      .pulse-dot { animation: beep 1s steps(1, end) infinite; }
+      @keyframes beep {
+        0%, 35%  { opacity: 1; }
+        36%, 100% { opacity: 0.25; }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Phase backgrounds -->
+    <g class="phase-ready">
+      <rect width="840" height="124" fill="#F2C12E"/>
+      <rect x="0" y="96" width="840" height="28" fill="#1B1A19" opacity="0.14"/>
+    </g>
+    <g class="phase-work">
+      <rect width="840" height="124" fill="#1F7F55"/>
+      <rect x="0" y="96" width="840" height="28" fill="#000000" opacity="0.18"/>
+    </g>
+    <g class="phase-rest">
+      <rect width="840" height="124" fill="#C8372D"/>
+      <rect x="0" y="96" width="840" height="28" fill="#000000" opacity="0.18"/>
+    </g>
+
+    <!-- Subtle CRT scanlines -->
+    <g opacity="0.06">
+      <rect y="0" width="840" height="2" fill="#000"/>
+      <rect y="6" width="840" height="2" fill="#000"/>
+      <rect y="12" width="840" height="2" fill="#000"/>
+      <rect y="18" width="840" height="2" fill="#000"/>
+      <rect y="24" width="840" height="2" fill="#000"/>
+      <rect y="30" width="840" height="2" fill="#000"/>
+      <rect y="36" width="840" height="2" fill="#000"/>
+      <rect y="42" width="840" height="2" fill="#000"/>
+      <rect y="48" width="840" height="2" fill="#000"/>
+      <rect y="54" width="840" height="2" fill="#000"/>
+      <rect y="60" width="840" height="2" fill="#000"/>
+      <rect y="66" width="840" height="2" fill="#000"/>
+      <rect y="72" width="840" height="2" fill="#000"/>
+      <rect y="78" width="840" height="2" fill="#000"/>
+      <rect y="84" width="840" height="2" fill="#000"/>
+      <rect y="90" width="840" height="2" fill="#000"/>
+    </g>
+
+    <!-- Left: Bitrounds mini logo + phase label + metadata -->
+    <g transform="translate(24, 22)" shape-rendering="crispEdges">
+      <rect width="48" height="48" rx="9" fill="#EFEEE9"/>
+      <rect x="8" y="8" width="9" height="9" fill="#F2C12E"/>
+      <rect x="20" y="8" width="9" height="9" fill="#C8372D"/>
+      <rect x="32" y="8" width="9" height="9" fill="#1F7F55"/>
+      <rect x="8" y="20" width="9" height="9" fill="#C8372D"/>
+      <rect x="20" y="20" width="9" height="9" fill="#1F7F55"/>
+      <rect x="32" y="20" width="9" height="9" fill="#C8372D"/>
+      <rect x="8" y="32" width="9" height="9" fill="#1F7F55"/>
+      <rect x="20" y="32" width="9" height="9" fill="#C8372D"/>
+      <path d="M32 32h9v9h-9zM33.5 33.5v6h6v-6z" fill="#1B1A19" fill-rule="evenodd"/>
+    </g>
+
+    <!-- Phase copy (READY uses dark ink on yellow; WORK/REST use warm cream ink) -->
+    <g class="phase-ready">
+      <circle class="pulse-dot" cx="96" cy="34" r="4.5" fill="#1B1A19"/>
+      <text x="110" y="39" class="mono" font-size="13" font-weight="700" letter-spacing="1.4" fill="#1B1A19">GET READY · TABATA</text>
+      <text x="92" y="64" class="mono" font-size="12.5" fill="#1B1A19" opacity="0.78">ROUND 1/8  ·  UP NEXT: WORK 0:20</text>
+    </g>
+
+    <g class="phase-work">
+      <circle class="pulse-dot" cx="96" cy="34" r="4.5" fill="#FFF6E5"/>
+      <text x="110" y="39" class="mono" font-size="13" font-weight="700" letter-spacing="1.4" fill="#FFF6E5">WORK · TABATA</text>
+      <text x="92" y="64" class="mono" font-size="12.5" fill="#FFF6E5" opacity="0.85">ROUND 1/8  ·  UP NEXT: REST 0:10</text>
+    </g>
+
+    <g class="phase-rest">
+      <circle class="pulse-dot" cx="96" cy="34" r="4.5" fill="#FFF6E5"/>
+      <text x="110" y="39" class="mono" font-size="13" font-weight="700" letter-spacing="1.4" fill="#FFF6E5">REST · TABATA</text>
+      <text x="92" y="64" class="mono" font-size="12.5" fill="#FFF6E5" opacity="0.85">ROUND 1/8  ·  UP NEXT: ROUND 2/8</text>
+    </g>
+
+    <!-- Right: Big arcade countdown digits -->
+    <g text-anchor="end" class="mono" font-size="48" font-weight="800" letter-spacing="1.5">
+      <text x="814" y="65" fill="#1B1A19" class="t0">00:03</text>
+      <text x="814" y="65" fill="#1B1A19" class="t1">00:02</text>
+      <text x="814" y="65" fill="#1B1A19" class="t2">00:01</text>
+
+      <text x="814" y="65" fill="#FFF6E5" class="t3">00:20</text>
+      <text x="814" y="65" fill="#FFF6E5" class="t4">00:19</text>
+      <text x="814" y="65" fill="#FFF6E5" class="t5">00:18</text>
+      <text x="814" y="65" fill="#FFF6E5" class="t6">00:17</text>
+      <text x="814" y="65" fill="#FFF6E5" class="t7">00:16</text>
+
+      <text x="814" y="65" fill="#FFF6E5" class="t8">00:10</text>
+      <text x="814" y="65" fill="#FFF6E5" class="t9">00:09</text>
+      <text x="814" y="65" fill="#FFF6E5" class="t10">00:08</text>
+      <text x="814" y="65" fill="#FFF6E5" class="t11">00:07</text>
+    </g>
+
+    <!-- Bottom footer strip: segmented round timeline + site URL -->
+    <g transform="translate(24, 105)" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="560" height="8" rx="2" fill="#1B1A19" opacity="0.32"/>
+      <!-- Segmented Tabata strip preview -->
+      <rect x="0" y="0" width="32" height="8" fill="#F2C12E"/>
+      <rect x="36" y="0" width="60" height="8" fill="#2BB673"/>
+      <rect x="100" y="0" width="30" height="8" fill="#E04F44"/>
+      <rect x="134" y="0" width="60" height="8" fill="#2BB673"/>
+      <rect x="198" y="0" width="30" height="8" fill="#E04F44"/>
+      <rect x="232" y="0" width="60" height="8" fill="#2BB673"/>
+      <rect x="296" y="0" width="30" height="8" fill="#E04F44"/>
+      <rect x="330" y="0" width="60" height="8" fill="#2BB673"/>
+      <rect x="394" y="0" width="30" height="8" fill="#E04F44"/>
+      <rect x="428" y="0" width="60" height="8" fill="#2BB673"/>
+      <rect x="492" y="0" width="30" height="8" fill="#E04F44"/>
+      <rect x="526" y="0" width="34" height="8" fill="#2BB673"/>
+      <!-- Sweeping playhead highlight -->
+      <rect class="progress-fill" x="0" y="0" width="130" height="8" fill="#FFFFFF" opacity="0.45"/>
+    </g>
+
+    <g class="phase-ready">
+      <text x="814" y="114" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#1B1A19" opacity="0.8">BITROUNDS.APP · iOS &amp; ANDROID</text>
+    </g>
+    <g class="phase-work">
+      <text x="814" y="114" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#FFF6E5" opacity="0.88">BITROUNDS.APP · iOS &amp; ANDROID</text>
+    </g>
+    <g class="phase-rest">
+      <text x="814" y="114" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#FFF6E5" opacity="0.88">BITROUNDS.APP · iOS &amp; ANDROID</text>
+    </g>
+  </g>
+
+  <rect x="0.5" y="0.5" width="839" height="123" rx="14" fill="none" stroke="#1B1A19" stroke-opacity="0.22" stroke-width="1"/>
+</svg>
