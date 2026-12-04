@@ -47,6 +47,14 @@ Software Engineer at [**Mistral AI**](https://github.com/mistralai), previously 
   <img src="https://img.shields.io/badge/Jujutsu_(jj)-18181b?style=flat-square&logo=git&logoColor=FF8205" alt="Jujutsu" />
 </p>
 
+### Listening
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/now-playing/now-playing-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/now-playing/now-playing-light.svg" />
+  <img alt="Recently played on Apple Music" src="https://raw.githubusercontent.com/valpinkman/valpinkman/now-playing/now-playing-dark.svg" width="100%" />
+</picture>
+
 ### Activity
 
 <a href="https://git-wrapped.com/2026/valpinkman">
