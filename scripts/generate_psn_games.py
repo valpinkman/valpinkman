@@ -67,8 +67,25 @@ def format_platform(category) -> str:
     return "PSN"
 
 
+MEDIA_APP_NAMES = {
+    "youtube",
+    "prime video",
+    "netflix",
+    "disney+",
+    "spotify",
+    "apple tv",
+    "twitch",
+    "crunchyroll",
+    "plex",
+    "media gallery",
+    "share factory studio",
+    "playstation store",
+}
+
+
 def fetch_psn_recent_games(npsso: str, count: int = DEFAULT_GAME_COUNT) -> tuple[list[dict], dict]:
     from psnawp_api import PSNAWP
+    from psnawp_api.models.title_stats import PlatformCategory
 
     psnawp = PSNAWP(npsso)
     client = psnawp.me()
@@ -83,7 +100,15 @@ def fetch_psn_recent_games(npsso: str, count: int = DEFAULT_GAME_COUNT) -> tuple
     except Exception:
         pass
 
-    raw_titles = list(client.title_stats(limit=count))
+    raw_titles = []
+    for title in client.title_stats(limit=25):
+        if title.category not in (PlatformCategory.PS5, PlatformCategory.PS4):
+            continue
+        if (title.name or "").strip().lower() in MEDIA_APP_NAMES:
+            continue
+        raw_titles.append(title)
+        if len(raw_titles) >= count:
+            break
     if not raw_titles:
         raise RuntimeError("PSN returned no recently played games")
 

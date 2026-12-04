@@ -39,6 +39,14 @@
   <img alt="Recent rotation on Apple Music" src="https://raw.githubusercontent.com/valpinkman/valpinkman/now-playing/now-playing-dark.svg" width="100%" />
 </picture>
 
+### Playing
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/psn-games/psn-games-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/psn-games/psn-games-light.svg" />
+  <img alt="Recently played on PlayStation" src="https://raw.githubusercontent.com/valpinkman/valpinkman/psn-games/psn-games-dark.svg" width="100%" />
+</picture>
+
 ### Activity
 
 <a href="https://git-wrapped.com/2026/valpinkman">
