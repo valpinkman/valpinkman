@@ -4,6 +4,7 @@
 import argparse
 import base64
 import html
+import io
 import json
 import os
 import shutil
@@ -77,24 +78,34 @@ def mint_developer_token(team_id: str, key_id: str, private_key_pem: str, ttl_se
 
 
 def shrink_image_bytes(raw: bytes, content_type: str, max_px: int = 128) -> tuple[bytes, str]:
-    """Shrink oversized artwork (e.g. 1200x1200 iCloud library blobs) when ImageMagick is available."""
-    if len(raw) <= 25_000:
-        return raw, content_type
-    magick = shutil.which("magick") or shutil.which("convert")
-    if not magick:
+    """Resize oversized artwork (e.g. multi-MB iCloud library blobs) to a crisp thumbnail."""
+    if len(raw) <= 20_000:
         return raw, content_type
     try:
-        proc = subprocess.run(
-            [magick, "-", "-resize", f"{max_px}x{max_px}^", "-gravity", "center", "-extent", f"{max_px}x{max_px}", "-quality", "82", "jpeg:-"],
-            input=raw,
-            capture_output=True,
-            check=True,
-            timeout=10,
-        )
-        if proc.stdout:
-            return proc.stdout, "image/jpeg"
+        from PIL import Image, ImageOps
+
+        with Image.open(io.BytesIO(raw)) as img:
+            img = ImageOps.fit(img.convert("RGB"), (max_px, max_px), method=Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            img.save(buf, format="JPEG", quality=82, optimize=True)
+            return buf.getvalue(), "image/jpeg"
     except Exception:
         pass
+
+    magick = shutil.which("magick") or shutil.which("convert")
+    if magick:
+        try:
+            proc = subprocess.run(
+                [magick, "-", "-resize", f"{max_px}x{max_px}^", "-gravity", "center", "-extent", f"{max_px}x{max_px}", "-quality", "82", "jpeg:-"],
+                input=raw,
+                capture_output=True,
+                check=True,
+                timeout=10,
+            )
+            if proc.stdout:
+                return proc.stdout, "image/jpeg"
+        except Exception:
+            pass
     return raw, content_type
 
 

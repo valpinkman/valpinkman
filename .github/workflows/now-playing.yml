@@ -16,6 +16,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install Pillow for thumbnail resizing
+        run: python3 -m pip install --quiet pillow
+
       - name: Generate Recent Rotation SVGs
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
