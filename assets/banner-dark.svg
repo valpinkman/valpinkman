@@ -54,7 +54,7 @@
     <circle cx="26" cy="24" r="5.5" fill="#ff5f56" opacity="0.85"/>
     <circle cx="44" cy="24" r="5.5" fill="#ffbd2e" opacity="0.85"/>
     <circle cx="62" cy="24" r="5.5" fill="#27c93f" opacity="0.85"/>
-    <text x="420" y="28" text-anchor="middle" class="mono" font-size="11.5" fill="#7d8590">valpinkman@cosmos — ~/github</text>
+    <text x="420" y="28" text-anchor="middle" class="mono" font-size="11.5" fill="#7d8590">valpinkman@hallownest — ~/github</text>
     <line x1="0" y1="42" x2="840" y2="42" stroke="#30363d" stroke-width="1"/>
 
     <!-- Decorative pixel-stripe motif on right -->
@@ -73,7 +73,7 @@
     <text x="342" y="116" class="mono" font-size="18" fill="#8b949e">(╯°□°)╯︵ ┻━┻</text>
     <rect class="cursor" x="494" y="92" width="10" height="28" rx="2" fill="#FF8205"/>
 
-    <text x="36" y="150" class="mono" font-size="14" fill="#c9d1d9">Software Engineer <tspan fill="#FF8205" font-weight="600">@mistralai</tspan><tspan fill="#484f58">  ·  </tspan>Cosmos<tspan fill="#484f58">  ·  </tspan><tspan fill="#8b949e">dr0p.me</tspan></text>
+    <text x="36" y="150" class="mono" font-size="14" fill="#c9d1d9">Software Engineer <tspan fill="#FF8205" font-weight="600">@mistralai</tspan><tspan fill="#484f58">  ·  </tspan>Hallownest<tspan fill="#484f58">  ·  </tspan><tspan fill="#8b949e">dr0p.me</tspan></text>
 
     <text x="36" y="184" class="mono" font-size="13" fill="#8b949e">"I am relentless. I never relent."</text>
 
