@@ -1,0 +1,42 @@
+name: Update PlayStation Games
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: python3 -m pip install --quiet psnawp pillow
+
+      - name: Generate PlayStation Recently Played SVGs
+        env:
+          PSN_NPSSO: ${{ secrets.PSN_NPSSO }}
+        run: python3 scripts/generate_psn_games.py --out dist
+
+      - name: Publish SVGs to psn-games branch
+        run: |
+          if [ ! -f dist/psn-games-dark.svg ]; then
+            echo "No SVGs generated; skipping publish."
+            exit 0
+          fi
+          cd dist
+          git init -b psn-games
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add psn-games-dark.svg psn-games-light.svg
+          git commit -m "Update PlayStation recent games SVGs"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin psn-games
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
