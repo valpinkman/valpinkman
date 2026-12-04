@@ -1,22 +1,77 @@
 #!/usr/bin/env python3
-"""Generate dark and light Now Playing SVGs from ListenBrainz."""
+"""Generate dark and light Now Playing SVGs directly from the Apple Music API."""
 
 import argparse
 import base64
 import html
 import json
 import os
+import subprocess
 import sys
-import urllib.parse
+import tempfile
+import time
 import urllib.request
 
-USER_AGENT = "valpinkman-profile-now-playing/1.0 (https://github.com/valpinkman/valpinkman)"
+USER_AGENT = "valpinkman-profile-now-playing/1.0"
 
 
-def fetch_json(url: str, timeout: int = 15) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def der_to_raw_ecdsa_sig(der: bytes, size: int = 32) -> bytes:
+    """Convert ASN.1 DER-encoded ECDSA signature to raw IEEE P1363 (r || s) for ES256."""
+    idx = 0
+    if der[idx] != 0x30:
+        raise ValueError("Invalid DER signature: expected SEQUENCE")
+    idx += 1
+    seq_len = der[idx]
+    idx += 1
+    if seq_len & 0x80:
+        idx += seq_len & 0x7F
+
+    parts = []
+    for _ in range(2):
+        if der[idx] != 0x02:
+            raise ValueError("Invalid DER signature: expected INTEGER")
+        idx += 1
+        int_len = der[idx]
+        idx += 1
+        val = der[idx : idx + int_len]
+        idx += int_len
+        val = val.lstrip(b"\x00")
+        if len(val) > size:
+            raise ValueError("ECDSA integer larger than expected curve size")
+        parts.append(val.rjust(size, b"\x00"))
+    return parts[0] + parts[1]
+
+
+def mint_developer_token(team_id: str, key_id: str, private_key_pem: str, ttl_seconds: int = 3600) -> str:
+    """Mint a short-lived ES256 Apple Music Developer Token JWT using openssl."""
+    now = int(time.time())
+    header = {"alg": "ES256", "kid": key_id}
+    payload = {"iss": team_id, "iat": now, "exp": now + ttl_seconds}
+    signing_input = f"{b64url(json.dumps(header, separators=(',', ':')).encode())}.{b64url(json.dumps(payload, separators=(',', ':')).encode())}"
+
+    pem = private_key_pem.strip() + "\n"
+    key_path = None
+    try:
+        with tempfile.NamedTemporaryFile("w", suffix=".p8", delete=False) as key_file:
+            key_file.write(pem)
+            key_path = key_file.name
+        os.chmod(key_path, 0o600)
+
+        proc = subprocess.run(
+            ["openssl", "dgst", "-sha256", "-sign", key_path],
+            input=signing_input.encode("ascii"),
+            capture_output=True,
+            check=True,
+        )
+        raw_sig = der_to_raw_ecdsa_sig(proc.stdout, size=32)
+        return f"{signing_input}.{b64url(raw_sig)}"
+    finally:
+        if key_path and os.path.exists(key_path):
+            os.remove(key_path)
 
 
 def fetch_image_data_uri(url: str, timeout: int = 15) -> str | None:
@@ -34,62 +89,37 @@ def fetch_image_data_uri(url: str, timeout: int = 15) -> str | None:
         return None
 
 
-def fetch_itunes_artwork(artist: str, title: str) -> str | None:
-    try:
-        term = urllib.parse.quote(f"{artist} {title}")
-        url = f"https://itunes.apple.com/search?term={term}&media=music&entity=song&limit=1"
-        payload = fetch_json(url, timeout=10)
-        results = payload.get("results") or []
-        if not results:
-            return None
-        art_url = results[0].get("artworkUrl100", "")
-        if art_url:
-            art_url = art_url.replace("100x100bb", "300x300bb")
-            return fetch_image_data_uri(art_url, timeout=10)
-    except Exception:
-        return None
-    return None
+def fetch_apple_music_recent_track(developer_token: str, user_token: str) -> dict:
+    url = "https://api.music.apple.com/v1/me/recent/played/tracks?limit=1"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {developer_token}",
+            "Music-User-Token": user_token,
+            "User-Agent": USER_AGENT,
+        },
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
 
+    items = payload.get("data") or []
+    if not items:
+        raise RuntimeError("Apple Music returned no recently played tracks")
 
-def fetch_listenbrainz_track(username: str) -> dict:
-    encoded_user = urllib.parse.quote(username)
-    now_playing = False
-    listen = None
+    attrs = items[0].get("attributes") or {}
+    title = attrs.get("name") or "Unknown Track"
+    artist = attrs.get("artistName") or "Unknown Artist"
+    album = attrs.get("albumName") or ""
 
-    try:
-        np_data = fetch_json(f"https://api.listenbrainz.org/1/user/{encoded_user}/playing-now")
-        np_listens = (np_data.get("payload") or {}).get("listens") or []
-        if np_listens:
-            listen = np_listens[0]
-            now_playing = True
-    except Exception:
-        pass
-
-    if listen is None:
-        recent_data = fetch_json(f"https://api.listenbrainz.org/1/user/{encoded_user}/listens?count=1")
-        listens = (recent_data.get("payload") or {}).get("listens") or []
-        if not listens:
-            raise RuntimeError(f"No listens found for ListenBrainz user '{username}'")
-        listen = listens[0]
-
-    meta = listen.get("track_metadata") or {}
-    title = meta.get("track_name") or "Unknown Track"
-    artist = meta.get("artist_name") or "Unknown Artist"
-    album = meta.get("release_name") or ""
-
-    mbid_mapping = meta.get("mbid_mapping") or {}
-    caa_release_mbid = mbid_mapping.get("caa_release_mbid") or mbid_mapping.get("release_mbid")
-    caa_url = f"https://coverartarchive.org/release/{caa_release_mbid}/front-250" if caa_release_mbid else ""
-
-    art_data_uri = fetch_itunes_artwork(artist, title) or fetch_image_data_uri(caa_url)
+    art_template = (attrs.get("artwork") or {}).get("url") or ""
+    art_url = art_template.replace("{w}", "300").replace("{h}", "300") if art_template else ""
+    art_data_uri = fetch_image_data_uri(art_url)
 
     return {
         "title": title,
         "artist": artist,
         "album": album,
-        "now_playing": now_playing,
         "art_data_uri": art_data_uri,
-        "username": username,
     }
 
 
@@ -102,7 +132,6 @@ def truncate(text: str, max_len: int) -> str:
 
 def render_svg(track: dict, theme: str) -> str:
     is_dark = theme == "dark"
-    now_playing = track["now_playing"]
 
     if is_dark:
         bg0, bg1, bg2 = "#0d1117", "#11161f", "#161210"
@@ -110,8 +139,8 @@ def render_svg(track: dict, theme: str) -> str:
         grid_stroke = "#ffffff"
         grid_opacity = "0.025"
         glow_opacity = "0.14"
-        status_color = "#FF8205" if now_playing else "#8b949e"
-        dot_color = "#FF8205" if now_playing else "#6e7681"
+        status_color = "#FF8205"
+        dot_color = "#FF8205"
         title_color = "#f0f6fc"
         sub_color = "#c9d1d9"
         muted_color = "#6e7681"
@@ -123,15 +152,15 @@ def render_svg(track: dict, theme: str) -> str:
         grid_stroke = "#000000"
         grid_opacity = "0.03"
         glow_opacity = "0.12"
-        status_color = "#FA500F" if now_playing else "#656d76"
-        dot_color = "#FA500F" if now_playing else "#8c959f"
+        status_color = "#FA500F"
+        dot_color = "#FA500F"
         title_color = "#1f2328"
         sub_color = "#24292f"
         muted_color = "#656d76"
         art_bg = "#f3f4f6"
         art_ring = "#d0d7de"
 
-    status_label = "NOW PLAYING · APPLE MUSIC" if now_playing else "RECENTLY PLAYED · APPLE MUSIC"
+    status_label = "RECENTLY PLAYED · APPLE MUSIC"
     title = html.escape(truncate(track["title"], 40))
     artist = html.escape(truncate(track["artist"], 30))
     album = html.escape(truncate(track["album"], 28)) if track["album"] else ""
@@ -153,42 +182,18 @@ def render_svg(track: dict, theme: str) -> str:
     <circle cx="60" cy="60" r="15" fill="none" stroke="#FF8205" stroke-width="1.5" opacity="0.65"/>
     <circle cx="60" cy="60" r="5" fill="#FF8205"/>"""
 
-    eq_css = """
-      .dot { animation: dotPulse 1.6s ease-in-out infinite; }
-      @keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-      .eq { transform-box: fill-box; transform-origin: bottom center; }
-      .eq1 { animation: eqA 1.1s ease-in-out infinite; }
-      .eq2 { animation: eqB 0.9s ease-in-out infinite; }
-      .eq3 { animation: eqC 1.25s ease-in-out infinite; }
-      .eq4 { animation: eqB 1.0s ease-in-out 0.2s infinite; }
-      .eq5 { animation: eqA 1.15s ease-in-out 0.35s infinite; }
-      @keyframes eqA { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
-      @keyframes eqB { 0%, 100% { transform: scaleY(0.85); } 50% { transform: scaleY(0.25); } }
-      @keyframes eqC { 0%, 100% { transform: scaleY(0.45); } 45% { transform: scaleY(1); } 75% { transform: scaleY(0.3); } }"""
-
-    if now_playing:
-        bars = [
-            ("eq eq1", 0, 12, 44, "#FFD800"),
-            ("eq eq2", 14, 0, 56, "#FFAF00"),
-            ("eq eq3", 28, 6, 50, "#FF8205"),
-            ("eq eq4", 42, 16, 40, "#FA500F"),
-            ("eq eq5", 56, 22, 34, "#E10500"),
-        ]
-    else:
-        bars = [
-            ("eq eq1", 0, 26, 30, "#FFD800"),
-            ("eq eq2", 14, 18, 38, "#FFAF00"),
-            ("eq eq3", 28, 22, 34, "#FF8205"),
-            ("eq eq4", 42, 30, 26, "#FA500F"),
-            ("eq eq5", 56, 34, 22, "#E10500"),
-        ]
-
+    bars = [
+        ("eq eq1", 0, 12, 44, "#FFD800"),
+        ("eq eq2", 14, 0, 56, "#FFAF00"),
+        ("eq eq3", 28, 6, 50, "#FF8205"),
+        ("eq eq4", 42, 16, 40, "#FA500F"),
+        ("eq eq5", 56, 22, 34, "#E10500"),
+    ]
     eq_rects = "\n      ".join(
-        f'<rect class="{cls}" x="{x}" y="{y}" width="8" height="{h}" rx="2" fill="{color}" opacity="{1 if now_playing else 0.8}"/>'
+        f'<rect class="{cls}" x="{x}" y="{y}" width="8" height="{h}" rx="2" fill="{color}"/>'
         for cls, x, y, h, color in bars
     )
 
-    dot_class = ' class="dot"' if now_playing else ""
     aria_label = html.escape(f"{track['title']} by {track['artist']}")
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 120" width="840" height="120" role="img" aria-label="{aria_label}">
@@ -219,7 +224,18 @@ def render_svg(track: dict, theme: str) -> str:
     </clipPath>
     <style>
       .mono {{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }}
-      .sans {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }}{eq_css}
+      .sans {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }}
+      .dot {{ animation: dotPulse 2s ease-in-out infinite; }}
+      @keyframes dotPulse {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: 0.4; }} }}
+      .eq {{ transform-box: fill-box; transform-origin: bottom center; }}
+      .eq1 {{ animation: eqA 1.1s ease-in-out infinite; }}
+      .eq2 {{ animation: eqB 0.9s ease-in-out infinite; }}
+      .eq3 {{ animation: eqC 1.25s ease-in-out infinite; }}
+      .eq4 {{ animation: eqB 1.0s ease-in-out 0.2s infinite; }}
+      .eq5 {{ animation: eqA 1.15s ease-in-out 0.35s infinite; }}
+      @keyframes eqA {{ 0%, 100% {{ transform: scaleY(0.35); }} 50% {{ transform: scaleY(1); }} }}
+      @keyframes eqB {{ 0%, 100% {{ transform: scaleY(0.85); }} 50% {{ transform: scaleY(0.25); }} }}
+      @keyframes eqC {{ 0%, 100% {{ transform: scaleY(0.45); }} 45% {{ transform: scaleY(1); }} 75% {{ transform: scaleY(0.3); }} }}
     </style>
   </defs>
 
@@ -232,8 +248,8 @@ def render_svg(track: dict, theme: str) -> str:
     {artwork_svg}
     <rect x="20.5" y="20.5" width="79" height="79" rx="10" fill="none" stroke="{art_ring}" stroke-width="1"/>
 
-    <circle{dot_class} cx="124" cy="34" r="4" fill="{dot_color}"/>
-    <text x="136" y="38" class="mono" font-size="11" font-weight="600" letter-spacing="0.8" fill="{status_color}">{html.escape(status_label)}</text>
+    <circle class="dot" cx="124" cy="34" r="4" fill="{dot_color}"/>
+    <text x="136" y="38" class="mono" font-size="11" font-weight="600" letter-spacing="0.8" fill="{status_color}">{status_label}</text>
 
     <text x="120" y="68" class="sans" font-size="22" font-weight="700" fill="{title_color}" letter-spacing="-0.3">{title}</text>
     <text x="120" y="92" class="mono" font-size="13" fill="{sub_color}">{subtitle_svg}</text>
@@ -249,9 +265,9 @@ def render_svg(track: dict, theme: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate Now Playing SVGs from ListenBrainz.")
+    parser = argparse.ArgumentParser(description="Generate Now Playing SVGs from Apple Music API.")
     parser.add_argument("--out", default="dist", help="Output directory")
-    parser.add_argument("--demo", action="store_true", help="Generate sample SVGs without calling ListenBrainz")
+    parser.add_argument("--demo", action="store_true", help="Generate sample SVGs without calling Apple Music")
     args = parser.parse_args()
 
     if args.demo:
@@ -259,16 +275,30 @@ def main() -> int:
             "title": "Baddadan (feat. IRAH, Flowdan, Trigga & Takura)",
             "artist": "Chase & Status, Bou",
             "album": "2 RUFF, Vol. 1",
-            "now_playing": True,
-            "art_data_uri": fetch_itunes_artwork("Chase & Status", "Baddadan"),
-            "username": "valpinkman",
+            "art_data_uri": None,
         }
     else:
-        username = os.environ.get("LISTENBRAINZ_USERNAME", "").strip()
-        if not username:
-            print("LISTENBRAINZ_USERNAME not set; skipping generation.", file=sys.stderr)
+        team_id = os.environ.get("APPLE_TEAM_ID", "").strip()
+        key_id = os.environ.get("APPLE_KEY_ID", "").strip()
+        private_key = os.environ.get("APPLE_PRIVATE_KEY", "").strip()
+        user_token = os.environ.get("APPLE_MUSIC_USER_TOKEN", "").strip()
+
+        missing = [
+            name
+            for name, val in (
+                ("APPLE_TEAM_ID", team_id),
+                ("APPLE_KEY_ID", key_id),
+                ("APPLE_PRIVATE_KEY", private_key),
+                ("APPLE_MUSIC_USER_TOKEN", user_token),
+            )
+            if not val
+        ]
+        if missing:
+            print(f"Missing Apple Music secrets ({', '.join(missing)}); skipping generation.", file=sys.stderr)
             return 0
-        track = fetch_listenbrainz_track(username)
+
+        dev_token = mint_developer_token(team_id, key_id, private_key)
+        track = fetch_apple_music_recent_track(dev_token, user_token)
 
     os.makedirs(args.out, exist_ok=True)
     for theme in ("dark", "light"):

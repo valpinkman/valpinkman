@@ -18,7 +18,10 @@ jobs:
 
       - name: Generate Now Playing SVGs
         env:
-          LISTENBRAINZ_USERNAME: ${{ vars.LISTENBRAINZ_USERNAME }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+          APPLE_MUSIC_USER_TOKEN: ${{ secrets.APPLE_MUSIC_USER_TOKEN }}
         run: python3 scripts/generate_now_playing.py --out dist
 
       - name: Publish SVGs to now-playing branch
