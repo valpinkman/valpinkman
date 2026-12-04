@@ -54,7 +54,7 @@
     <circle cx="26" cy="24" r="5.5" fill="#ff5f56" opacity="0.9"/>
     <circle cx="44" cy="24" r="5.5" fill="#ffbd2e" opacity="0.9"/>
     <circle cx="62" cy="24" r="5.5" fill="#27c93f" opacity="0.9"/>
-    <text x="420" y="28" text-anchor="middle" class="mono" font-size="11.5" fill="#656d76">valpinkman@marseille — ~/github</text>
+    <text x="420" y="28" text-anchor="middle" class="mono" font-size="11.5" fill="#656d76">valpinkman@cosmos — ~/github</text>
     <line x1="0" y1="42" x2="840" y2="42" stroke="#d0d7de" stroke-width="1"/>
 
     <!-- Decorative pixel-stripe motif on right -->
@@ -70,14 +70,15 @@
     <text x="36" y="78" class="mono" font-size="13" fill="#656d76"><tspan fill="#FA500F">❯</tspan> whoami</text>
 
     <text x="36" y="118" class="sans" font-size="32" font-weight="700" fill="#1f2328" letter-spacing="-0.5">Valentin D. Pinkman</text>
-    <rect class="cursor" x="336" y="92" width="10" height="28" rx="2" fill="#FA500F"/>
+    <text x="342" y="116" class="mono" font-size="18" fill="#57606a">(╯°□°)╯︵ ┻━┻</text>
+    <rect class="cursor" x="494" y="92" width="10" height="28" rx="2" fill="#FA500F"/>
 
-    <text x="36" y="150" class="mono" font-size="14" fill="#24292f">Software Engineer <tspan fill="#FA500F" font-weight="600">@mistralai</tspan><tspan fill="#afb8c1">  ·  </tspan>Marseille<tspan fill="#afb8c1">  ·  </tspan><tspan fill="#57606a">dr0p.me</tspan></text>
+    <text x="36" y="150" class="mono" font-size="14" fill="#24292f">Software Engineer <tspan fill="#FA500F" font-weight="600">@mistralai</tspan><tspan fill="#afb8c1">  ·  </tspan>Cosmos<tspan fill="#afb8c1">  ·  </tspan><tspan fill="#57606a">dr0p.me</tspan></text>
 
-    <text x="36" y="184" class="mono" font-size="13" fill="#57606a">"I am relentless. I never relent." <tspan fill="#8c959f">  (╯°□°)╯︵ ┻━┻</tspan></text>
+    <text x="36" y="184" class="mono" font-size="13" fill="#57606a">"I am relentless. I never relent."</text>
 
     <!-- Bottom subtle metadata line -->
-    <text x="36" y="210" class="mono" font-size="11.5" fill="#656d76">ts · rust · react · jj · gaming · bass music</text>
+    <text x="36" y="210" class="mono" font-size="11.5" fill="#656d76">dev · ia · gaming · music · boxing</text>
   </g>
 
   <rect x="0.5" y="0.5" width="839" height="229" rx="14" fill="none" stroke="#d0d7de" stroke-width="1"/>
