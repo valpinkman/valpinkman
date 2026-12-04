@@ -61,10 +61,6 @@
 
 <br />
 
-<details>
-  <summary><sub>✦ Rest at the bench</sub></summary>
-  <br />
-  <img src="./assets/hallownest-bench.svg" alt="Hollow Knight resting on a bench in Hallownest" width="100%" />
-</details>
+<img src="./assets/hallownest-bench.svg" alt="Hollow Knight resting on a bench in Hallownest" width="100%" />
 
 
