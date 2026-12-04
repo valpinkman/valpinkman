@@ -4,12 +4,6 @@ on:
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
-    inputs:
-      dump_recent:
-        description: "Print N recent tracks JSON instead of publishing SVGs"
-        required: false
-        default: "0"
-        type: string
 
 permissions:
   contents: write
@@ -22,19 +16,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate Now Playing SVGs
+      - name: Generate Recent Rotation SVGs
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
           APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
           APPLE_MUSIC_USER_TOKEN: ${{ secrets.APPLE_MUSIC_USER_TOKEN }}
-          DUMP_RECENT: ${{ inputs.dump_recent || '0' }}
-        run: |
-          if [ "${DUMP_RECENT}" != "0" ]; then
-            python3 scripts/generate_now_playing.py --dump-recent "${DUMP_RECENT}"
-          else
-            python3 scripts/generate_now_playing.py --out dist
-          fi
+        run: python3 scripts/generate_now_playing.py --out dist
 
       - name: Publish SVGs to now-playing branch
         run: |

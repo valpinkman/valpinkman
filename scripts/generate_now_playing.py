@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Generate dark and light Now Playing SVGs directly from the Apple Music API."""
+"""Generate dark and light Recent Rotation SVGs directly from the Apple Music API."""
 
 import argparse
 import base64
 import html
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,7 @@ import time
 import urllib.request
 
 USER_AGENT = "valpinkman-profile-now-playing/1.0"
+DEFAULT_TRACK_COUNT = 4
 
 
 def b64url(data: bytes) -> str:
@@ -74,6 +76,28 @@ def mint_developer_token(team_id: str, key_id: str, private_key_pem: str, ttl_se
             os.remove(key_path)
 
 
+def shrink_image_bytes(raw: bytes, content_type: str, max_px: int = 128) -> tuple[bytes, str]:
+    """Shrink oversized artwork (e.g. 1200x1200 iCloud library blobs) when ImageMagick is available."""
+    if len(raw) <= 25_000:
+        return raw, content_type
+    magick = shutil.which("magick") or shutil.which("convert")
+    if not magick:
+        return raw, content_type
+    try:
+        proc = subprocess.run(
+            [magick, "-", "-resize", f"{max_px}x{max_px}^", "-gravity", "center", "-extent", f"{max_px}x{max_px}", "-quality", "82", "jpeg:-"],
+            input=raw,
+            capture_output=True,
+            check=True,
+            timeout=10,
+        )
+        if proc.stdout:
+            return proc.stdout, "image/jpeg"
+    except Exception:
+        pass
+    return raw, content_type
+
+
 def fetch_image_data_uri(url: str, timeout: int = 15) -> str | None:
     if not url:
         return None
@@ -83,13 +107,14 @@ def fetch_image_data_uri(url: str, timeout: int = 15) -> str | None:
             content_type = resp.headers.get("Content-Type", "image/jpeg").split(";")[0].strip()
             if not content_type.startswith("image/"):
                 return None
-            data = base64.b64encode(resp.read()).decode("ascii")
+            raw, content_type = shrink_image_bytes(resp.read(), content_type)
+            data = base64.b64encode(raw).decode("ascii")
             return f"data:{content_type};base64,{data}"
     except Exception:
         return None
 
 
-def fetch_apple_music_recent_tracks(developer_token: str, user_token: str, limit: int = 1) -> list[dict]:
+def fetch_apple_music_recent_tracks(developer_token: str, user_token: str, limit: int = 10) -> list[dict]:
     url = f"https://api.music.apple.com/v1/me/recent/played/tracks?limit={limit}"
     req = urllib.request.Request(
         url,
@@ -108,23 +133,44 @@ def fetch_apple_music_recent_tracks(developer_token: str, user_token: str, limit
     return items
 
 
-def fetch_apple_music_recent_track(developer_token: str, user_token: str) -> dict:
-    items = fetch_apple_music_recent_tracks(developer_token, user_token, limit=1)
-    attrs = items[0].get("attributes") or {}
-    title = attrs.get("name") or "Unknown Track"
-    artist = attrs.get("artistName") or "Unknown Artist"
-    album = attrs.get("albumName") or ""
+def build_rotation_tracks(items: list[dict], count: int = DEFAULT_TRACK_COUNT) -> list[dict]:
+    tracks: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for item in items:
+        attrs = item.get("attributes") or {}
+        title = (attrs.get("name") or "Unknown Track").strip()
+        artist = (attrs.get("artistName") or "Unknown Artist").strip()
+        key = (title.lower(), artist.lower())
+        if key in seen:
+            continue
+        seen.add(key)
 
-    art_template = (attrs.get("artwork") or {}).get("url") or ""
-    art_url = art_template.replace("{w}", "300").replace("{h}", "300") if art_template else ""
-    art_data_uri = fetch_image_data_uri(art_url)
+        album = (attrs.get("albumName") or "").strip()
+        duration_ms = attrs.get("durationInMillis")
+        art_template = (attrs.get("artwork") or {}).get("url") or ""
+        art_url = art_template.replace("{w}", "128").replace("{h}", "128") if art_template else ""
+        art_data_uri = fetch_image_data_uri(art_url)
 
-    return {
-        "title": title,
-        "artist": artist,
-        "album": album,
-        "art_data_uri": art_data_uri,
-    }
+        tracks.append(
+            {
+                "title": title,
+                "artist": artist,
+                "album": album,
+                "duration_ms": duration_ms if isinstance(duration_ms, int) else None,
+                "art_data_uri": art_data_uri,
+            }
+        )
+        if len(tracks) >= count:
+            break
+    return tracks
+
+
+def format_duration(duration_ms: int | None) -> str:
+    if not duration_ms or duration_ms <= 0:
+        return ""
+    total_sec = duration_ms // 1000
+    minutes, seconds = divmod(total_sec, 60)
+    return f"{minutes}:{seconds:02d}"
 
 
 def truncate(text: str, max_len: int) -> str:
@@ -134,17 +180,17 @@ def truncate(text: str, max_len: int) -> str:
     return text[: max_len - 1].rstrip() + "…"
 
 
-def render_svg(track: dict, theme: str) -> str:
+def render_svg(tracks: list[dict], theme: str) -> str:
     is_dark = theme == "dark"
 
     if is_dark:
         bg0, bg1, bg2 = "#0d1117", "#11161f", "#161210"
         border = "#30363d"
+        divider = "#21262d"
         grid_stroke = "#ffffff"
         grid_opacity = "0.025"
         glow_opacity = "0.14"
-        status_color = "#FF8205"
-        dot_color = "#FF8205"
+        accent_color = "#FF8205"
         title_color = "#f0f6fc"
         sub_color = "#c9d1d9"
         muted_color = "#6e7681"
@@ -153,54 +199,98 @@ def render_svg(track: dict, theme: str) -> str:
     else:
         bg0, bg1, bg2 = "#ffffff", "#fbfbfc", "#fff7f0"
         border = "#d0d7de"
+        divider = "#eaeef2"
         grid_stroke = "#000000"
         grid_opacity = "0.03"
         glow_opacity = "0.12"
-        status_color = "#FA500F"
-        dot_color = "#FA500F"
+        accent_color = "#FA500F"
         title_color = "#1f2328"
         sub_color = "#24292f"
         muted_color = "#656d76"
         art_bg = "#f3f4f6"
         art_ring = "#d0d7de"
 
-    status_label = "RECENTLY PLAYED · APPLE MUSIC"
-    title = html.escape(truncate(track["title"], 40))
-    artist = html.escape(truncate(track["artist"], 30))
-    album = html.escape(truncate(track["album"], 28)) if track["album"] else ""
+    header_h = 46
+    row_h = 62
+    bottom_pad = 10
+    total_h = header_h + len(tracks) * row_h + bottom_pad
 
-    if album:
-        subtitle_svg = f'{artist}<tspan fill="{muted_color}">  ·  </tspan><tspan fill="{muted_color}">{album}</tspan>'
-    else:
-        subtitle_svg = artist
+    clip_defs: list[str] = []
+    rows_svg: list[str] = []
 
-    if track["art_data_uri"]:
-        artwork_svg = (
-            f'<image href="{track["art_data_uri"]}" x="20" y="20" width="80" height="80" '
-            f'preserveAspectRatio="xMidYMid slice" clip-path="url(#artClip)"/>'
+    for idx, track in enumerate(tracks):
+        row_y = header_h + idx * row_h
+        art_x = 52
+        art_y = row_y + 9
+        art_size = 44
+        clip_id = f"artClip{idx}"
+        clip_defs.append(f'<clipPath id="{clip_id}"><rect x="{art_x}" y="{art_y}" width="{art_size}" height="{art_size}" rx="7"/></clipPath>')
+
+        if idx > 0:
+            rows_svg.append(f'<line x1="20" y1="{row_y}" x2="820" y2="{row_y}" stroke="{divider}" stroke-width="1"/>')
+
+        num_color = accent_color if idx == 0 else muted_color
+        rows_svg.append(
+            f'<text x="24" y="{row_y + 35}" class="mono" font-size="12" font-weight="600" fill="{num_color}">{idx + 1:02d}</text>'
         )
-    else:
-        artwork_svg = f"""
-    <rect x="20" y="20" width="80" height="80" rx="10" fill="{art_bg}"/>
-    <circle cx="60" cy="60" r="24" fill="none" stroke="{art_ring}" stroke-width="2"/>
-    <circle cx="60" cy="60" r="15" fill="none" stroke="#FF8205" stroke-width="1.5" opacity="0.65"/>
-    <circle cx="60" cy="60" r="5" fill="#FF8205"/>"""
+
+        if track["art_data_uri"]:
+            rows_svg.append(
+                f'<image href="{track["art_data_uri"]}" x="{art_x}" y="{art_y}" width="{art_size}" height="{art_size}" '
+                f'preserveAspectRatio="xMidYMid slice" clip-path="url(#{clip_id})"/>'
+            )
+        else:
+            cx = art_x + art_size // 2
+            cy = art_y + art_size // 2
+            rows_svg.append(
+                f'<rect x="{art_x}" y="{art_y}" width="{art_size}" height="{art_size}" rx="7" fill="{art_bg}"/>'
+                f'<circle cx="{cx}" cy="{cy}" r="13" fill="none" stroke="{art_ring}" stroke-width="1.5"/>'
+                f'<circle cx="{cx}" cy="{cy}" r="7.5" fill="none" stroke="{accent_color}" stroke-width="1.2" opacity="0.65"/>'
+                f'<circle cx="{cx}" cy="{cy}" r="2.8" fill="{accent_color}"/>'
+            )
+        rows_svg.append(
+            f'<rect x="{art_x + 0.5}" y="{art_y + 0.5}" width="{art_size - 1}" height="{art_size - 1}" rx="7" fill="none" stroke="{art_ring}" stroke-width="1"/>'
+        )
+
+        title = html.escape(truncate(track["title"], 52))
+        artist = html.escape(truncate(track["artist"], 34))
+        album = html.escape(truncate(track["album"], 34)) if track["album"] else ""
+        if album:
+            subtitle_svg = f'{artist}<tspan fill="{muted_color}">  ·  </tspan><tspan fill="{muted_color}">{album}</tspan>'
+        else:
+            subtitle_svg = artist
+
+        rows_svg.append(
+            f'<text x="112" y="{row_y + 27}" class="sans" font-size="15.5" font-weight="600" fill="{title_color}" letter-spacing="-0.15">{title}</text>'
+        )
+        rows_svg.append(
+            f'<text x="112" y="{row_y + 46}" class="mono" font-size="12" fill="{sub_color}">{subtitle_svg}</text>'
+        )
+
+        dur = format_duration(track.get("duration_ms"))
+        if dur:
+            rows_svg.append(
+                f'<text x="816" y="{row_y + 35}" text-anchor="end" class="mono" font-size="12" fill="{muted_color}">{dur}</text>'
+            )
 
     bars = [
-        ("eq eq1", 0, 12, 44, "#FFD800"),
-        ("eq eq2", 14, 0, 56, "#FFAF00"),
-        ("eq eq3", 28, 6, 50, "#FF8205"),
-        ("eq eq4", 42, 16, 40, "#FA500F"),
-        ("eq eq5", 56, 22, 34, "#E10500"),
+        ("eq eq1", 0, 5, 13, "#FFD800"),
+        ("eq eq2", 8, 0, 18, "#FFAF00"),
+        ("eq eq3", 16, 3, 15, "#FF8205"),
+        ("eq eq4", 24, 6, 12, "#FA500F"),
+        ("eq eq5", 32, 8, 10, "#E10500"),
     ]
     eq_rects = "\n      ".join(
-        f'<rect class="{cls}" x="{x}" y="{y}" width="8" height="{h}" rx="2" fill="{color}"/>'
+        f'<rect class="{cls}" x="{x}" y="{y}" width="5" height="{h}" rx="1.5" fill="{color}"/>'
         for cls, x, y, h, color in bars
     )
 
-    aria_label = html.escape(f"{track['title']} by {track['artist']}")
+    summary = ", ".join(f"{t['title']} by {t['artist']}" for t in tracks)
+    aria_label = html.escape(f"Recent Rotation on Apple Music: {summary}")
+    clips_block = "\n    ".join(clip_defs)
+    rows_block = "\n    ".join(rows_svg)
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 120" width="840" height="120" role="img" aria-label="{aria_label}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 {total_h}" width="840" height="{total_h}" role="img" aria-label="{aria_label}">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="{bg0}"/>
@@ -213,7 +303,7 @@ def render_svg(track: dict, theme: str) -> str:
       <stop offset="70%" stop-color="#FF8205"/>
       <stop offset="100%" stop-color="#FA500F"/>
     </linearGradient>
-    <radialGradient id="glow" cx="90%" cy="50%" r="45%">
+    <radialGradient id="glow" cx="92%" cy="15%" r="45%">
       <stop offset="0%" stop-color="#FF8205" stop-opacity="{glow_opacity}"/>
       <stop offset="100%" stop-color="{bg0}" stop-opacity="0"/>
     </radialGradient>
@@ -221,11 +311,9 @@ def render_svg(track: dict, theme: str) -> str:
       <path d="M 24 0 L 0 0 0 24" fill="none" stroke="{grid_stroke}" stroke-opacity="{grid_opacity}" stroke-width="1"/>
     </pattern>
     <clipPath id="cardClip">
-      <rect x="0.5" y="0.5" width="839" height="119" rx="14"/>
+      <rect x="0.5" y="0.5" width="839" height="{total_h - 1}" rx="14"/>
     </clipPath>
-    <clipPath id="artClip">
-      <rect x="20" y="20" width="80" height="80" rx="10"/>
-    </clipPath>
+    {clips_block}
     <style>
       .mono {{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }}
       .sans {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }}
@@ -244,44 +332,41 @@ def render_svg(track: dict, theme: str) -> str:
   </defs>
 
   <g clip-path="url(#cardClip)">
-    <rect width="840" height="120" fill="url(#bg)"/>
-    <rect width="840" height="120" fill="url(#grid)"/>
-    <rect width="840" height="120" fill="url(#glow)"/>
+    <rect width="840" height="{total_h}" fill="url(#bg)"/>
+    <rect width="840" height="{total_h}" fill="url(#grid)"/>
+    <rect width="840" height="{total_h}" fill="url(#glow)"/>
     <rect x="0" y="0" width="840" height="2.5" fill="url(#accent)"/>
 
-    {artwork_svg}
-    <rect x="20.5" y="20.5" width="79" height="79" rx="10" fill="none" stroke="{art_ring}" stroke-width="1"/>
-
-    <circle class="dot" cx="124" cy="34" r="4" fill="{dot_color}"/>
-    <text x="136" y="38" class="mono" font-size="11" font-weight="600" letter-spacing="0.8" fill="{status_color}">{status_label}</text>
-
-    <text x="120" y="68" class="sans" font-size="22" font-weight="700" fill="{title_color}" letter-spacing="-0.3">{title}</text>
-    <text x="120" y="92" class="mono" font-size="13" fill="{sub_color}">{subtitle_svg}</text>
-
-    <g transform="translate(744, 32)">
+    <circle class="dot" cx="28" cy="24" r="4" fill="{accent_color}"/>
+    <text x="40" y="28" class="mono" font-size="11.5" font-weight="600" letter-spacing="0.8" fill="{accent_color}">RECENT ROTATION · APPLE MUSIC</text>
+    <g transform="translate(778, 14)">
       {eq_rects}
     </g>
+    <line x1="0" y1="{header_h}" x2="840" y2="{header_h}" stroke="{border}" stroke-width="1"/>
+
+    {rows_block}
   </g>
 
-  <rect x="0.5" y="0.5" width="839" height="119" rx="14" fill="none" stroke="{border}" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="839" height="{total_h - 1}" rx="14" fill="none" stroke="{border}" stroke-width="1"/>
 </svg>
 """
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate Now Playing SVGs from Apple Music API.")
+    parser = argparse.ArgumentParser(description="Generate Recent Rotation SVGs from Apple Music API.")
     parser.add_argument("--out", default="dist", help="Output directory")
+    parser.add_argument("--count", type=int, default=DEFAULT_TRACK_COUNT, help="Number of tracks to render")
     parser.add_argument("--demo", action="store_true", help="Generate sample SVGs without calling Apple Music")
     parser.add_argument("--dump-recent", type=int, default=0, help="Print N recently played tracks from Apple Music")
     args = parser.parse_args()
 
     if args.demo:
-        track = {
-            "title": "Baddadan (feat. IRAH, Flowdan, Trigga & Takura)",
-            "artist": "Chase & Status, Bou",
-            "album": "2 RUFF, Vol. 1",
-            "art_data_uri": None,
-        }
+        tracks = [
+            {"title": "Chasing Rainbows", "artist": "Pretty Lights", "album": "A Trip Thru Time Fantastic", "duration_ms": 326187, "art_data_uri": None},
+            {"title": "Language", "artist": "Porter Robinson", "album": "PorterRobinson Various", "duration_ms": 368587, "art_data_uri": None},
+            {"title": "Bodybag", "artist": "Modestep", "album": "Give Up The Ghost", "duration_ms": 215482, "art_data_uri": None},
+            {"title": "What Was I Made For?", "artist": "Enter Shikari", "album": "What Was I Made For? - Single", "duration_ms": 203000, "art_data_uri": None},
+        ][: args.count]
     else:
         team_id = os.environ.get("APPLE_TEAM_ID", "").strip()
         key_id = os.environ.get("APPLE_KEY_ID", "").strip()
@@ -307,13 +392,14 @@ def main() -> int:
             items = fetch_apple_music_recent_tracks(dev_token, user_token, limit=args.dump_recent)
             print(json.dumps(items, indent=2, ensure_ascii=False))
             return 0
-        track = fetch_apple_music_recent_track(dev_token, user_token)
+        items = fetch_apple_music_recent_tracks(dev_token, user_token, limit=10)
+        tracks = build_rotation_tracks(items, count=args.count)
 
     os.makedirs(args.out, exist_ok=True)
     for theme in ("dark", "light"):
         out_path = os.path.join(args.out, f"now-playing-{theme}.svg")
         with open(out_path, "w", encoding="utf-8") as handle:
-            handle.write(render_svg(track, theme))
+            handle.write(render_svg(tracks, theme))
         print(f"Wrote {out_path}")
     return 0
 

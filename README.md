@@ -52,7 +52,7 @@ Software Engineer at [**Mistral AI**](https://github.com/mistralai), previously 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/now-playing/now-playing-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/valpinkman/valpinkman/now-playing/now-playing-light.svg" />
-  <img alt="Recently played on Apple Music" src="https://raw.githubusercontent.com/valpinkman/valpinkman/now-playing/now-playing-dark.svg" width="100%" />
+  <img alt="Recent rotation on Apple Music" src="https://raw.githubusercontent.com/valpinkman/valpinkman/now-playing/now-playing-dark.svg" width="100%" />
 </picture>
 
 ### Activity
