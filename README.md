@@ -7,7 +7,7 @@
 <p>
   <a href="https://dr0p.me"><img src="https://img.shields.io/badge/web-dr0p.me-18181b?style=flat-square&labelColor=FF8205" alt="Website" /></a>
   <a href="https://github.com/mistralai"><img src="https://img.shields.io/badge/work-@mistralai-18181b?style=flat-square&labelColor=FA500F" alt="Mistral AI" /></a>
-  <img src="https://img.shields.io/badge/based_in-Cosmos-18181b?style=flat-square&labelColor=30363d" alt="Cosmos" />
+  <img src="https://img.shields.io/badge/based_in-the_Cosmos-18181b?style=flat-square&labelColor=30363d" alt="the Cosmos" />
 </p>
 
 ### Currently Building
