@@ -89,8 +89,8 @@ def fetch_image_data_uri(url: str, timeout: int = 15) -> str | None:
         return None
 
 
-def fetch_apple_music_recent_track(developer_token: str, user_token: str) -> dict:
-    url = "https://api.music.apple.com/v1/me/recent/played/tracks?limit=1"
+def fetch_apple_music_recent_tracks(developer_token: str, user_token: str, limit: int = 1) -> list[dict]:
+    url = f"https://api.music.apple.com/v1/me/recent/played/tracks?limit={limit}"
     req = urllib.request.Request(
         url,
         headers={
@@ -105,7 +105,11 @@ def fetch_apple_music_recent_track(developer_token: str, user_token: str) -> dic
     items = payload.get("data") or []
     if not items:
         raise RuntimeError("Apple Music returned no recently played tracks")
+    return items
 
+
+def fetch_apple_music_recent_track(developer_token: str, user_token: str) -> dict:
+    items = fetch_apple_music_recent_tracks(developer_token, user_token, limit=1)
     attrs = items[0].get("attributes") or {}
     title = attrs.get("name") or "Unknown Track"
     artist = attrs.get("artistName") or "Unknown Artist"
@@ -268,6 +272,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Generate Now Playing SVGs from Apple Music API.")
     parser.add_argument("--out", default="dist", help="Output directory")
     parser.add_argument("--demo", action="store_true", help="Generate sample SVGs without calling Apple Music")
+    parser.add_argument("--dump-recent", type=int, default=0, help="Print N recently played tracks from Apple Music")
     args = parser.parse_args()
 
     if args.demo:
@@ -298,6 +303,10 @@ def main() -> int:
             return 0
 
         dev_token = mint_developer_token(team_id, key_id, private_key)
+        if args.dump_recent > 0:
+            items = fetch_apple_music_recent_tracks(dev_token, user_token, limit=args.dump_recent)
+            print(json.dumps(items, indent=2, ensure_ascii=False))
+            return 0
         track = fetch_apple_music_recent_track(dev_token, user_token)
 
     os.makedirs(args.out, exist_ok=True)
