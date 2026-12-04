@@ -15,7 +15,7 @@ import time
 import urllib.request
 
 USER_AGENT = "valpinkman-profile-now-playing/1.0"
-DEFAULT_TRACK_COUNT = 4
+DEFAULT_TRACK_COUNT = 5
 
 
 def b64url(data: bytes) -> str:
