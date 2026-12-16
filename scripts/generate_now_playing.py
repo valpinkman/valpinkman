@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 
 USER_AGENT = "valpinkman-profile-now-playing/1.0"
@@ -144,6 +145,24 @@ def fetch_apple_music_recent_tracks(developer_token: str, user_token: str, limit
     return items
 
 
+def fetch_itunes_artwork(artist: str, title: str) -> str | None:
+    try:
+        term = urllib.parse.quote(f"{artist} {title}")
+        url = f"https://itunes.apple.com/search?term={term}&media=music&entity=song&limit=1"
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        results = payload.get("results") or []
+        if not results:
+            return None
+        art_url = results[0].get("artworkUrl100", "")
+        if art_url:
+            return fetch_image_data_uri(art_url.replace("100x100bb", "128x128bb"), timeout=10)
+    except Exception:
+        return None
+    return None
+
+
 def build_rotation_tracks(items: list[dict], count: int = DEFAULT_TRACK_COUNT) -> list[dict]:
     tracks: list[dict] = []
     seen: set[tuple[str, str]] = set()
@@ -160,7 +179,7 @@ def build_rotation_tracks(items: list[dict], count: int = DEFAULT_TRACK_COUNT) -
         duration_ms = attrs.get("durationInMillis")
         art_template = (attrs.get("artwork") or {}).get("url") or ""
         art_url = art_template.replace("{w}", "128").replace("{h}", "128") if art_template else ""
-        art_data_uri = fetch_image_data_uri(art_url)
+        art_data_uri = fetch_image_data_uri(art_url) or fetch_itunes_artwork(artist, title)
 
         tracks.append(
             {
